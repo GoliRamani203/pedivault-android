@@ -1,0 +1,8 @@
+{
+  "name": "Remix PediVault",
+  "description": "Secure Pediatric Medical Record Management System for managing child profiles with Firebase Authentication and Cloud Firestore.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

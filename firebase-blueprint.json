@@ -1,0 +1,171 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user role and profile metadata scoped strictly to the owning Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID and request.auth.uid."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown inside the app header (1-80 characters)."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["PARENT", "VIEWER"],
+          "description": "Account role chosen at sign-up. Immutable after creation."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp() on create and update."
+        }
+      },
+      "required": ["userId", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "ChildProfile": {
+      "title": "ChildProfile",
+      "description": "Pediatric child health profile strictly isolated under the owning parent's user document.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owning parent Firebase Auth UID."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Child's full name (1-100 characters)."
+        },
+        "dateOfBirth": {
+          "type": "string",
+          "description": "Date of birth in ISO YYYY-MM-DD format."
+        },
+        "bloodGroup": {
+          "type": "string",
+          "enum": ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "Unknown"],
+          "description": "Standard ABO/Rh blood group or Unknown."
+        },
+        "allergies": {
+          "type": "string",
+          "description": "Known medication, food, or environmental allergies (0-500 characters)."
+        },
+        "emergencyContactName": {
+          "type": "string",
+          "description": "Primary emergency contact name (1-80 characters)."
+        },
+        "emergencyContactPhone": {
+          "type": "string",
+          "description": "Primary emergency contact phone number (5-25 characters)."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional brief pediatric notes (0-500 characters; omitted when empty)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp() on create and update."
+        }
+      },
+      "required": [
+        "userId",
+        "fullName",
+        "dateOfBirth",
+        "bloodGroup",
+        "allergies",
+        "emergencyContactName",
+        "emergencyContactPhone",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ShareSession": {
+      "title": "ShareSession",
+      "description": "Short-lived, parent-controlled read-only sharing session containing only selected scoped record fields and hashed credentials (never plaintext tokens or OTPs).",
+      "type": "object",
+      "properties": {
+        "ownerUserId": { "type": "string" },
+        "childId": { "type": "string" },
+        "mode": { "type": "string", "enum": ["QR", "OTP"] },
+        "selectedCategories": { "type": "array" },
+        "selectedRecordIds": { "type": "array", "description": "Record/category IDs explicitly selected by the parent for read-only viewer access." },
+        "scopedSnapshot": { "type": "object" },
+        "durationMinutes": { "type": "integer", "enum": [15, 30, 60] },
+        "shareRefId": { "type": "string", "description": "Short non-sensitive share reference ID (e.g. PV-7K4M9R) paired with OTP mode." },
+        "parentRefHashes": { "type": "array", "description": "SHA-256 digests of normalized parent references (shareRefId, email, phone)." },
+        "qrTokenHash": { "type": "string", "description": "SHA-256 hex digest of rotating opaque QR session token (QR mode only)." },
+        "qrRotatedAt": { "type": "string", "format": "date-time" },
+        "otpHash": { "type": "string", "description": "SHA-256 hex digest of session-salted OTP code (OTP mode only)." },
+        "failedAttempts": { "type": "integer" },
+        "maxAttempts": { "type": "integer" },
+        "revoked": { "type": "boolean" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUserId",
+        "childId",
+        "mode",
+        "selectedCategories",
+        "scopedSnapshot",
+        "durationMinutes",
+        "failedAttempts",
+        "maxAttempts",
+        "revoked",
+        "expiresAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OtpLookup": {
+      "title": "OtpLookup",
+      "description": "Non-enumerable lookup mapping a hashed 6-digit OTP to its share session reference. Contains zero medical data.",
+      "type": "object",
+      "properties": {
+        "ownerUserId": { "type": "string" },
+        "sessionId": { "type": "string" },
+        "revoked": { "type": "boolean" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUserId", "sessionId", "revoked", "expiresAt", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user profile document storing role and display name. Strictly readable and writable only by the owning UID."
+    },
+    "/users/{userId}/children/{childId}": {
+      "schema": { "$ref": "#/entities/ChildProfile" },
+      "description": "Child profiles managed by the owning parent. Strictly isolated under /users/{userId}."
+    },
+    "/share_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/ShareSession" },
+      "description": "Scoped read-only sharing sessions. Owners can list/manage/revoke/rotate; authenticated doctors can get active unrevoked sessions only and cannot modify medical data."
+    },
+    "/otp_lookups/{otpHash}": {
+      "schema": { "$ref": "#/entities/OtpLookup" },
+      "description": "Hashed OTP pointer records. Listing is strictly forbidden."
+    },
+    "/parent_ref_lookups/{refHash}": {
+      "schema": { "$ref": "#/entities/OtpLookup" },
+      "description": "Non-enumerable lookup mapping hashed parent reference (phone, email, or short share ref ID) to its active share session ID. Contains zero medical data."
+    }
+  }
+}
